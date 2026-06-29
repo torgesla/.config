@@ -1,1 +1,4 @@
 company.env
+.zsh_history
+.zcompdump-*
+

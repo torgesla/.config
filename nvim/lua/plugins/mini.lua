@@ -1,12 +1,6 @@
 return {
   { 'nvim-mini/mini.ai', opts = { n_lines = 500 } },
   { 'nvim-mini/mini.icons' },
-  {
-    'nvim-mini/mini.misc',
-    setup = function()
-      require('nvim-mini/mini.misc').setup_termbg_sync()
-    end,
-  },
   { 'nvim-mini/mini.bufremove', opts = {} },
   { 'nvim-mini/mini.cursorword', opts = {} },
   {

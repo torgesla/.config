@@ -1,15 +1,31 @@
 return {
-  { 'xzbdmw/colorful-menu.nvim', opts = {} },
-  { 'zbirenbaum/copilot.lua', enabled = false, cmd = 'Copilot', event = 'InsertEnter', opt = {} },
   {
     'saghen/blink.cmp',
-    -- event = { 'InsertEnter', 'CmdwinEnter' },
+    event = { 'InsertEnter', 'CmdlineEnter' },
     dependencies = {
+      { 'saghen/blink.compat', opts = {} },
+      'kdheepak/cmp-latex-symbols',
       'rafamadriz/friendly-snippets',
-      'giuxtaposition/blink-cmp-copilot',
       { 'nvim-mini/mini.icons', opts = {} },
     },
     version = '*',
+    config = function(_, opts)
+      require('blink.cmp').setup(opts)
+      -- Markdown: don't fetch/show completions while typing prose (it adds input lag).
+      -- Completion is still available on demand with <C-space>.
+      -- `show_on_keyword` only accepts a boolean, so flip it per buffer on InsertEnter.
+      local trigger = require('blink.cmp.config').completion.trigger
+      local defaults = { kw = trigger.show_on_keyword, tc = trigger.show_on_trigger_character }
+      local manual_fts = { markdown = true }
+      vim.api.nvim_create_autocmd('InsertEnter', {
+        group = vim.api.nvim_create_augroup('blink-manual-filetypes', { clear = true }),
+        callback = function(ev)
+          local manual = manual_fts[vim.bo[ev.buf].filetype] == true
+          trigger.show_on_keyword = not manual and defaults.kw
+          trigger.show_on_trigger_character = not manual and defaults.tc
+        end,
+      })
+    end,
     opts = {
       appearance = {
         -- use_nvim_cmp_as_default = true,
@@ -87,11 +103,15 @@ return {
           'snippets',
           'buffer',
           -- 'copilot',
-          'omni',
+          -- 'omni', -- duplicates the lsp source (omnifunc = vim.lsp.omnifunc) and runs synchronously
           -- 'spell',
         },
         per_filetype = {
           lua = { inherit_defaults = true, 'lazydev' },
+          -- latex symbols is a huge list routed through blink.compat; only use it where it matters
+          markdown = { inherit_defaults = true, 'latex' },
+          tex = { inherit_defaults = true, 'latex' },
+          plaintex = { inherit_defaults = true, 'latex' },
         },
         providers = {
           buffer = {
@@ -115,6 +135,11 @@ return {
             name = 'LazyDev',
             module = 'lazydev.integrations.blink',
             score_offset = 100,
+          },
+          latex = {
+            name = 'latex_symbols',
+            module = 'blink.compat.source', -- Feeds through compat layer
+            score_offset = -1,
           },
           snippets = {
             should_show_items = function(ctx)

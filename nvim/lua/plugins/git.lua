@@ -3,9 +3,8 @@
 return {
   { -- Git plugin
     'tpope/vim-fugitive',
-    opts = {},
     keys = {
-      { '<leader>gb', '<cmd>Git blame<cr>', 'Git blame' },
+      { '<leader>gb', '<cmd>Git blame<cr>', desc = 'Git blame' },
     },
   },
 }

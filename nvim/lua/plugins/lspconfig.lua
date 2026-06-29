@@ -12,54 +12,29 @@ return {
   },
   {
     'neovim/nvim-lspconfig',
+    event = { 'BufReadPre', 'BufNewFile' },
     dependencies = { 'saghen/blink.cmp', 'folke/lazydev.nvim' },
     config = function(_, opts)
+      vim.lsp.config('*', { capabilities = require('blink.cmp').get_lsp_capabilities() })
       for server, config in pairs(opts.servers) do
-        vim.lsp.enable(server, true)
-        config.capabilities = require('blink.cmp').get_lsp_capabilities(config.capabilities)
         vim.lsp.config(server, config)
       end
+      vim.lsp.enable(vim.tbl_keys(opts.servers))
     end,
-
-    -- EslintFixAll on save
-    -- vim.api.nvim_create_autocmd('BufWritePre', {
-    --   -- pattern = { '*.js', '*.ts', '*.jsx', '*.tsx' },
-    --   pattern = { '*.ts', '*.tsx' },
-    --   command = 'EslintFixAll',
-    -- })
     opts = {
-      capabilities = require('blink.cmp').get_lsp_capabilities(),
       servers = {
-        emmylua_ls = {
-          filetypes = { 'lua' },
-          settings = {
-            Lua = {
-              completion = { callSnippet = 'Replace' },
-              diagnostics = { globals = { 'vim', 'require' } },
-              runtime = { version = 'LuaJIT' },
-              telemetry = { enable = false },
-              workspace = { library = vim.api.nvim_get_runtime_file('', true) },
-            },
-          },
-        },
+        -- Full emmylua_ls config (correct `emmylua` settings schema) lives in
+        -- after/lsp/emmylua_ls.lua; here we only enable it.
+        emmylua_ls = {},
         eslint = {},
+        fallow = {},
         gopls = {},
         oxfmt = {},
         oxlint = {},
         jsonls = {},
         marksman = {},
-        lua_ls = {
-          filetypes = { 'lua' },
-          settings = {
-            Lua = {
-              completion = { callSnippet = 'Replace' },
-              diagnostics = { globals = { 'vim', 'require' } },
-              runtime = { version = 'LuaJIT' },
-              telemetry = { enable = false },
-              workspace = { library = vim.api.nvim_get_runtime_file('', true) },
-            },
-          },
-        },
+        -- lua_ls disabled — using emmylua_ls as the single Lua server. Re-enable
+        -- this block (and disable emmylua_ls) to switch back.
         -- copilot = {
         --   on_attach = function(client, bufnr)
         --     if client:supports_method('textDocument/inlineCompletion', bufnr) then
@@ -73,7 +48,14 @@ return {
         typos_lsp = {
           filetypes = { '*', 'oil' },
         },
-        -- tsgo = {},
+        -- TypeScript 7 native language server (`tsc --lsp --stdio`). Uses the
+        -- project's node_modules/.bin/tsc when it is >= 7, otherwise tsc on $PATH.
+        -- Replaces typescript-tools.nvim, which needs tsserver.js (gone in TS 7).
+        tsc = {
+          on_attach = function(client, bufnr)
+            require('twoslash-queries').attach(client, bufnr)
+          end,
+        },
         yamlls = {
           settings = {
             yaml = {

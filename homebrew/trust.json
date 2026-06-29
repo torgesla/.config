@@ -1,0 +1,15 @@
+{
+  "trustedformulae": [
+    "felixkratz/formulae/borders",
+    "jetbrains/utils/kotlin-lsp",
+    "oven-sh/bun/bun",
+    "s-sigdel/tap/vimhjkl"
+  ],
+  "trustedtaps": [
+    "epk/epk",
+    "felixkratz/formulae",
+    "jetbrains/utils",
+    "nikitabobko/tap",
+    "oven-sh/bun"
+  ]
+}

@@ -3,7 +3,7 @@ return {
   {
     'folke/todo-comments.nvim',
     dependencies = { 'nvim-lua/plenary.nvim' },
-    enabled = false,
+    event = 'BufReadPost',
     opts = {},
     -- optional = true,
     -- keys = {

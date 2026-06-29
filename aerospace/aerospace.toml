@@ -1,3 +1,4 @@
+config-version = 2
 start-at-login = true
 
 # You can use it to add commands that run after login to macOS user session.
@@ -33,7 +34,7 @@ on-focus-changed = "move-mouse window-lazy-center"
 inner.horizontal = 5
 inner.vertical =   5
 
-outer.bottom =     12    
+outer.bottom =     12
 outer.left =       12
 outer.right =      12
 outer.top =        12
@@ -89,7 +90,7 @@ ctrl-alt-shift-s = 'move-node-to-workspace Slack' #['move-node-to-workspace Slac
 ctrl-alt-shift-t = 'move-node-to-workspace Terminal' #['move-node-to-workspace Terminal','workspace Terminal']
 
 # Resize
-alt-h = 'resize width +100' 
+alt-h = 'resize width +100'
 alt-j = 'resize height -50'
 alt-k = 'resize height +50'
 alt-l = 'resize width -100'
@@ -129,11 +130,11 @@ run = "move-node-to-workspace Terminal"
 check-further-callbacks = true
 
 # [[on-window-detected]]
-# if.app-id ='com.microsoft.VSCode' 
+# if.app-id ='com.microsoft.VSCode'
 # run = "move-node-to-workspace Code"
 
 [[on-window-detected]]
-if.app-id ='com.mitchellh.ghostty' 
+if.app-id ='com.mitchellh.ghostty'
 run = "move-node-to-workspace Code"
 check-further-callbacks = true
 

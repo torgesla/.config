@@ -81,33 +81,21 @@ return {
             return vim.cmd.bnext()
           end
 
-          require('snacks.picker').buffers(
-            ---@module "snacks"
-            ---@type snacks.picker.buffers.Config
-            {
-              current = false,
-              sort_lastused = true,
-              on_show = function()
-                vim.cmd.stopinsert()
-              end,
-            }
-          )
+          require('snacks.picker').buffers {
+            current = false,
+            sort_lastused = true,
+            on_show = function()
+              vim.cmd.stopinsert()
+            end,
+          }
         end
 
-        local git_check = vim.system({ 'git', 'status', '--porcelain' }):wait()
-
+        -- More than one changed file -> git status picker, otherwise buffers.
+        local git_check = vim.system({ 'git', 'status', '--porcelain' }, { text = true }):wait()
         if git_check.code == 0 then
           local files = vim.split(git_check.stdout, '\n', { trimempty = true })
-          local file_count = #files
-
-          if file_count > 1 then
-            return require('snacks.picker').git_status(
-              ---@type snacks.picker.type.status.Config
-              {
-                current = false,
-                sort_lastused = true,
-              }
-            )
+          if #files > 1 then
+            return require('snacks.picker').git_status { current = false, sort_lastused = true }
           end
         end
 
@@ -191,39 +179,57 @@ return {
     {
       '<leader>ca',
       function()
-        local params = vim.lsp.util.make_range_params()
-        params.context = {
-          diagnostics = vim.lsp.diagnostic.get_line_diagnostics(),
-        }
+        local fix_all = 'Fix all auto-fixable problems'
+        local bufnr = vim.api.nvim_get_current_buf()
+        local lnum = vim.api.nvim_win_get_cursor(0)[1] - 1
 
-        vim.lsp.buf_request_all(0, 'textDocument/codeAction', params, function(results)
-          local actions = {}
-          for client_id, result in pairs(results) do
-            if result.result then
-              for _, action in pairs(result.result) do
-                table.insert(actions, action)
+        local function run(lsp_diagnostics)
+          local client = vim.lsp.get_clients({ bufnr = bufnr, method = 'textDocument/codeAction' })[1]
+          local params = vim.lsp.util.make_range_params(0, client and client.offset_encoding or 'utf-16')
+          params.context = { diagnostics = lsp_diagnostics }
+
+          vim.lsp.buf_request_all(bufnr, 'textDocument/codeAction', params, function(results)
+            local has_fix_all = false
+            for _, result in pairs(results) do
+              for _, action in ipairs(result.result or {}) do
+                if action.title == fix_all then
+                  has_fix_all = true
+                end
+              end
+            end
+
+            vim.lsp.buf.code_action {
+              apply = true,
+              -- Pass the diagnostics explicitly: quickfixes such as tsc's
+              -- "Add import from ..." are only offered for diagnostics sent in
+              -- the request context.
+              context = { diagnostics = lsp_diagnostics },
+              filter = has_fix_all and function(action)
+                return action.title == fix_all
+              end or nil,
+            }
+          end)
+        end
+
+        local cached = vim.diagnostic.get(bufnr, { lnum = lnum })
+        if #cached > 0 or #vim.lsp.get_clients { bufnr = bufnr, method = 'textDocument/diagnostic' } == 0 then
+          return run(vim.lsp.diagnostic.from(cached))
+        end
+
+        -- No diagnostics cached for this line (e.g. not published yet after an
+        -- edit): pull them fresh from servers that support pull diagnostics.
+        vim.lsp.buf_request_all(bufnr, 'textDocument/diagnostic', function()
+          return { textDocument = vim.lsp.util.make_text_document_params(bufnr) }
+        end, function(results)
+          local pulled = {}
+          for _, result in pairs(results) do
+            for _, d in ipairs(result.result and result.result.items or {}) do
+              if d.range.start.line <= lnum and lnum <= d.range['end'].line then
+                pulled[#pulled + 1] = d
               end
             end
           end
-
-          local auto_fix = nil
-          for _, action in ipairs(actions) do
-            if action.title == 'Fix all auto-fixable problems' then
-              auto_fix = action
-              break
-            end
-          end
-
-          if auto_fix then
-            vim.lsp.buf.code_action {
-              apply = true,
-              filter = function(action)
-                return action.title == 'Fix all auto-fixable problems'
-              end,
-            }
-          else
-            vim.lsp.buf.code_action { apply = true }
-          end
+          run(pulled)
         end)
       end,
       desc = 'Code Actions (auto-fix)',

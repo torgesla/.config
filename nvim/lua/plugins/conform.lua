@@ -24,7 +24,7 @@ return {
           'prettier.config.mjs',
         },
         callback = function()
-          vim.fn.system('prettierd stop')
+          vim.fn.system 'prettierd stop'
           vim.notify('prettierd restarted (config changed)', vim.log.levels.INFO)
         end,
         desc = 'Restart prettierd when prettier config changes',
@@ -38,8 +38,18 @@ return {
         go = { 'goimports', 'gofmt' },
         javascript = { 'oxfmt', 'prettierd', 'prettier', stop_after_first = true },
         javascriptreact = { 'oxfmt', 'prettierd', 'prettier', stop_after_first = true },
+        -- kotlin-lsp formats with IntelliJ's code style (honours .editorconfig).
+        -- Must be non-empty, otherwise the '_' prettier fallback below wins.
+        kotlin = { lsp_format = 'prefer' },
         lua = { 'stylua', stop_after_first = true },
-        markdown = { 'markdownlint-cli2', 'prettierd', 'prettier' },
+        markdown = function(bufnr)
+          -- Notebooks (.ipynb opened as markdown via jupytext): prettier can't infer a parser from .ipynb
+          if vim.api.nvim_buf_get_name(bufnr):match '%.ipynb$' then
+            return {}
+          end
+          -- Only fall back to plain prettier when prettierd isn't installed, so prettier never runs twice.
+          return { 'markdownlint-cli2', vim.fn.executable 'prettierd' == 1 and 'prettierd' or 'prettier' }
+        end,
         python = { 'ruff' },
         rust = { 'rustfmt' },
         typescript = { 'oxfmt', 'prettierd', 'prettier', stop_after_first = true },
@@ -48,22 +58,15 @@ return {
         ['_'] = { 'prettierd', 'prettier' },
       },
       format_on_save = {
-        timeout_ms = 500,
+        timeout_ms = 2000,
         lsp_format = 'fallback',
       },
       formatters = {
+        -- Keep conform's built-in oxfmt (node_modules/.bin/oxfmt --stdin-filepath),
+        -- but only use it in projects with an oxfmt config; others fall through to prettier.
         oxfmt = {
-          command = 'oxc',
-          args = { 'format', '--stdin', '--stdin-filename', '$FILENAME' },
-          stdin = true,
-          condition = function(self, ctx)
-            local root = vim.fs.root(ctx.buf, { 'package.json' })
-            if not root then
-              return false
-            end
-            local package_json = vim.fn.readfile(root .. '/package.json')
-            local content = vim.fn.join(package_json, '\n')
-            return content:match('"oxc"') or content:match('"@oxc[-/]')
+          condition = function(_, ctx)
+            return vim.fs.root(ctx.buf, { '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts' }) ~= nil
           end,
         },
         -- eslint_d = {

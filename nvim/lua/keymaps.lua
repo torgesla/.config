@@ -1,5 +1,6 @@
 local kmap = vim.keymap
 
+kmap.set('i', 'jf', '<Esc>', { desc = 'Exit insert mode with jf' })
 kmap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 -- kmap.set({ 'i', 'x', 'n', 's' }, '<D-s>', '<cmd>w<cr><esc>', { desc = 'Save file' })
 kmap.set('n', '<leader>cpa', ':let @+=expand("%:p")<CR>', { desc = 'Copy path (absolute)' })
@@ -29,23 +30,9 @@ kmap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
 kmap.set('n', 'x', '"_x', { desc = 'Prevent x delete from registering when next paste' })
 kmap.set('n', 'c', '"_c', { desc = 'Change operation without overwriting clipboard' })
 
--- Keybinds to make split navigation easier.
-kmap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
-kmap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
-kmap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
-kmap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
-
-kmap.set('n', '<C-b>', '<C-b>zz', { desc = 'Move one page up and recenter cursor ' })
-kmap.set('n', '<C-d>', '<C-d>zz', { desc = 'Move half page down and recenter cursor ' })
-kmap.set('n', '<C-f>', '<C-f>zz', { desc = 'Move one page down and recenter cursor ' })
-kmap.set('n', '<C-u>', '<C-u>zz', { desc = 'Move half page up and recenter cursor ' })
-kmap.set('n', '<C-F>', '<C-F>zz', { desc = 'Move one page down and recenter cursor ' })
-kmap.set('n', '<C-U>', '<C-U>zz', { desc = 'Move half page up and recenter cursor ' })
-kmap.set('n', '<PgDown>', '<PgDown>zz', { desc = 'Move one page down and recenter cursor ' })
-kmap.set('n', '<PgUp>', '<PgUp>zz', { desc = 'Move one page down and recenter cursor ' })
-
-kmap.set('n', 'N', 'Nzzzv')
-kmap.set('n', 'n', 'nzzzv')
+-- scrolloff = 999 keeps the cursor centred, so no zz wrappers are needed.
+kmap.set('n', 'N', 'Nzv')
+kmap.set('n', 'n', 'nzv')
 
 -- Better J behavior
 kmap.set('n', 'J', 'mzJ`z', { desc = 'Join lines and keep cursor position' })
@@ -70,11 +57,10 @@ kmap.set('n', '<S-Tab>', '<C-i>', { desc = 'Jump to next location in jumplist' }
 
 vim.api.nvim_create_autocmd('TextYankPost', {
   desc = 'Highlight when yanking (copying) text',
+  group = vim.api.nvim_create_augroup('highlight-yank', { clear = true }),
   callback = function()
     vim.hl.on_yank { timeout = 500 }
   end,
-  -- group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
-  -- pattern = "*"
 })
 
 kmap.set('n', '<leader>d', function()

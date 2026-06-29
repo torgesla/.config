@@ -30,6 +30,7 @@ local conditions = {
 return {
   {
     'nvim-lualine/lualine.nvim',
+    event = 'VeryLazy',
     dependencies = {
       -- 'christopher-francisco/tmux-status.nvim',
       'nvim-mini/mini.icons',

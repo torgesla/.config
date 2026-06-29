@@ -1,18 +1,30 @@
 return {
   {
     'pmizio/typescript-tools.nvim',
+    -- Disabled: relies on tsserver.js, which TypeScript 7 no longer ships.
+    -- TS/JS is now served by the native `tsc` LSP (see plugins/lspconfig.lua).
+    enabled = false,
+    ft = { 'typescript', 'typescriptreact', 'javascript', 'javascriptreact' },
     dependencies = { 'nvim-lua/plenary.nvim', 'neovim/nvim-lspconfig' },
     opts = {
       on_attach = function(client, bufnr)
         require('twoslash-queries').attach(client, bufnr)
       end,
-      complete_function_calls = true,
-      expose_as_code_action = 'all',
-      code_lens = 'all',
-      include_completions_with_insert_text = true,
-      jsx_close_tag = {
-        enable = true,
-        filetypes = { 'javascriptreact', 'typescriptreact' },
+      -- handlers = {
+      --   ['textDocument/publishDiagnostics'] = function() end,
+      -- },
+      settings = {
+        tsserver_file_preferences = {
+          importModuleSpecifierEnding = 'minimal',
+        },
+        complete_function_calls = true,
+        expose_as_code_action = 'all',
+        code_lens = 'off',
+        include_completions_with_insert_text = true,
+        jsx_close_tag = {
+          enable = true,
+          filetypes = { 'javascriptreact', 'typescriptreact' },
+        },
       },
     },
   },
@@ -40,7 +52,7 @@ return {
       {
         '<C-k>',
         '<cmd>TwoslashQueriesInspect<CR>',
-        desc = 'Open mini files',
+        desc = 'Twoslash: inspect type',
       },
     },
   },

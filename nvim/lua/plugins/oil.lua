@@ -1,12 +1,9 @@
 return {
   {
     'stevearc/oil.nvim',
-    cmd = 'Oil',
-    enabled = true,
     -- Lazy loading is not recommended because it is very tricky to make it work correctly in all situations.
     lazy = false,
     dependencies = { 'nvim-mini/mini.icons', opts = {} },
-    event = { 'VimEnter */*,.*', 'BufNew */*,.*' },
     ---@module 'oil'
     ---@type oil.SetupOpts
     opts = {
